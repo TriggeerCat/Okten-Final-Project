@@ -104,6 +104,10 @@ In Docker the API connects to the `database` container: `docker-compose.yml` ove
 | GET | `/auth/me` | Bearer | Current user |
 | GET | `/orders?page=1&order=-id` | Bearer | Orders, 25 per page, sorted by `order` (`-` = DESC), with optional filters (below) |
 | GET | `/orders/excel?order=-id` | Bearer | All orders matching the same filters and sort, as an `.xlsx` file |
+| GET | `/orders/:id` | Bearer | One order (`:id` is the order's `_id`), populated like the list |
+| PATCH | `/orders/:id` | Bearer | Edit form fields (below) → updated order. Only for an unassigned order or one assigned to you, otherwise 403 |
+| GET | `/orders/:id/comments` | Bearer | Comment history, oldest first: `[{ _id, text, createdAt, author: { _id, name, surname } }]` |
+| POST | `/orders/:id/comments` | Bearer | `{ text }` → 201 `{ comment, order }`. Same ownership rule as PATCH; assigns the order to you and turns a null / New status into In work |
 | GET | `/groups` | Bearer | All groups `[{ _id, name }]`, sorted by name |
 | POST | `/groups` | Bearer | `{ name }` → new group (201); a name that exists in any letter case → 409 |
 
@@ -121,9 +125,11 @@ In Docker the API connects to the `database` container: `docker-compose.yml` ove
 
 In responses, `manager` is `{ _id, name, surname }` and `group` is `{ _id, name }` (or `null`). Sorting by `manager` sorts by surname, by `group` by group name.
 
+`PATCH /orders/:id` body: any of `name`, `surname`, `email`, `phone`, `age`, `course`, `course_format`, `course_type`, `status`, `sum`, `alreadyPaid`, `group` (a group `_id` from `GET /groups`). An empty string or `null` clears the field; unknown fields or an empty body → 400. Once an order has a manager, nobody else can change or comment on it, not even the admin. Setting the status to `New` (or clearing it) frees the order (`manager` becomes `null`); any other status keeps it with the person who edited it.
+
 ## TODO
 
-- [ ] Expandable order row, comments, take order in work (section 6)
+- [ ] Expandable order row with comments (section 6, frontend)
 - [ ] Edit modal with ADD GROUP (section 7)
 - [ ] Admin panel: statistics, create manager, ban/unban (section 10)
 - [ ] Activate / recovery password links (section 11)

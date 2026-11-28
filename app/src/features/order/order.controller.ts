@@ -2,13 +2,32 @@ import { Request, Response } from "express";
 
 import { orderService } from "./order.service";
 import { writeOrdersXlsx } from "./order.excel";
-import { ILocalsTokenQuery } from "../api/req-res-types.interface";
-import { IOrderExportQuery, IOrderListQuery } from "./order.validator";
+import { ILocalsToken, ILocalsTokenQuery } from "../api/req-res-types.interface";
+import { IOrderEditDTO, IOrderExportQuery, IOrderListQuery } from "./order.validator";
+import { ICreateCommentDTO } from "../comment/comment.validator";
+import { STATUS_CODES } from "../../enums/status-codes.enum";
 
 class OrderController {
     public async getList(req: Request, res: Response<any, ILocalsTokenQuery<IOrderListQuery>>) {
         const { validQuery, tokenPayload } = res.locals;
         res.json(await orderService.getList(validQuery, tokenPayload.userId));
+    }
+
+    public async getById(req: Request<{ id: string }>, res: Response) {
+        res.json(await orderService.getById(req.params.id));
+    }
+
+    public async edit(req: Request<{ id: string }, any, IOrderEditDTO>, res: Response<any, ILocalsToken>) {
+        res.json(await orderService.edit(req.params.id, res.locals.tokenPayload.userId, req.body));
+    }
+
+    public async getComments(req: Request<{ id: string }>, res: Response) {
+        res.json(await orderService.getComments(req.params.id));
+    }
+
+    public async addComment(req: Request<{ id: string }, any, ICreateCommentDTO>, res: Response<any, ILocalsToken>) {
+        const result = await orderService.addComment(req.params.id, res.locals.tokenPayload.userId, req.body.text);
+        res.status(STATUS_CODES.created).json(result);
     }
 
     public async exportExcel(req: Request, res: Response<any, ILocalsTokenQuery<IOrderExportQuery>>) {

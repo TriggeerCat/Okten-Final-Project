@@ -2,10 +2,13 @@ import { PipelineStage, QueryFilter, Types } from "mongoose";
 
 import { OrderModel } from "./order.model";
 import { IOrder, IOrderListItem } from "./order.interface";
-import { IOrderExportQuery, IOrderFilterQuery, IOrderListQuery } from "./order.validator";
+import { IOrderEditDTO, IOrderExportQuery, IOrderFilterQuery, IOrderListQuery } from "./order.validator";
 import { PAGE_SIZE, paginate } from "../api/pagination";
 import { GroupModel } from "../group/group.model";
 import { UserModel } from "../user/user.model";
+import { ApiError } from "../api/api.error";
+import { STATUS_CODES } from "../../enums/status-codes.enum";
+import { commentService } from "../comment/comment.service";
 
 const TEXT_FILTERS = ["name", "surname", "email", "phone"] as const;
 const EXACT_FILTERS = ["age", "course", "course_format", "course_type"] as const;
@@ -46,6 +49,9 @@ const populateRefs: PipelineStage[] = [
         }
     }
 ];
+
+// true when the order counts as nobody's: status null or New (section 6)
+const IS_FREE_STATUS = { $in: [{ $ifNull: ["$status", null] }, [null, "New"]] };
 
 class OrderService {
     // section 8 filters as a Mongo filter. Aggregation does not cast types, so ids and dates are built here.
@@ -136,6 +142,80 @@ class OrderService {
             ...this.buildSortStages(order),
             ...populateRefs
         ]).cursor();
+    }
+
+    public async getById(orderId: string): Promise<IOrderListItem> {
+        const [order] = await OrderModel.aggregate<IOrderListItem>([
+            { $match: { _id: new Types.ObjectId(orderId) } },
+            ...populateRefs
+        ]);
+        if (!order) throw new ApiError("Order not found", STATUS_CODES.not_found);
+        return order;
+    }
+
+    // Section 6: once an order has a manager, only that manager may change it (even the super admin may not).
+    // An order without a manager is open to anyone. Used as the update filter, so the check and the write are atomic.
+    private editableBy(orderId: string, userId: string): QueryFilter<IOrder> {
+        return { _id: orderId, manager: { $in: [null, new Types.ObjectId(userId)] } } as QueryFilter<IOrder>;
+    }
+
+    // the update matched nothing: either there is no such order or it belongs to someone else
+    private async notEditableError(orderId: string) {
+        if (!(await OrderModel.exists({ _id: orderId })))
+            return new ApiError("Order not found", STATUS_CODES.not_found);
+        return new ApiError("Order is assigned to another manager", STATUS_CODES.forbidden);
+    }
+
+    public async getComments(orderId: string) {
+        if (!(await OrderModel.exists({ _id: orderId }))) throw new ApiError("Order not found", STATUS_CODES.not_found);
+        return await commentService.getByOrder(orderId);
+    }
+
+    // a comment takes the order: the author becomes its manager, and a null / New status becomes In work
+    public async addComment(orderId: string, userId: string, text: string) {
+        const { matchedCount } = await OrderModel.updateOne(
+            this.editableBy(orderId, userId),
+            [
+                {
+                    $set: {
+                        manager: new Types.ObjectId(userId),
+                        status: { $cond: [IS_FREE_STATUS, "In work", "$status"] }
+                    }
+                }
+            ],
+            { updatePipeline: true }
+        );
+        if (!matchedCount) throw await this.notEditableError(orderId);
+
+        const comment = await commentService.create(orderId, userId, text);
+        return { comment, order: await this.getById(orderId) };
+    }
+
+    // Edit form (section 7). Status New (or none) frees the order; any other status keeps it with the editor.
+    public async edit(orderId: string, userId: string, dto: IOrderEditDTO) {
+        const { group, ...fields } = dto;
+        const set: Record<string, unknown> = {};
+
+        for (const [field, value] of Object.entries(fields)) {
+            // $literal: user text such as "$name" must not be read as a field path inside the pipeline
+            if (value !== undefined) set[field] = { $literal: value };
+        }
+
+        if (group !== undefined) {
+            if (group !== null && !(await GroupModel.exists({ _id: group }))) {
+                throw new ApiError("Group not found", STATUS_CODES.bad_request);
+            }
+            set.group = group && new Types.ObjectId(group);
+        }
+
+        const { matchedCount } = await OrderModel.updateOne(
+            this.editableBy(orderId, userId),
+            [{ $set: set }, { $set: { manager: { $cond: [IS_FREE_STATUS, null, new Types.ObjectId(userId)] } } }],
+            { updatePipeline: true }
+        );
+        if (!matchedCount) throw await this.notEditableError(orderId);
+
+        return await this.getById(orderId);
     }
 }
 

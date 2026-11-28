@@ -56,7 +56,14 @@ Status and remaining work, compared against the spec (`TZ-CRM-School.pdf`). One 
   - [x] Excel button downloads with the Bearer token (refreshes it on 401) and keeps the server's file name
   - [x] Group filter dropdown is filled from `GET /groups`; the ADD GROUP button comes with the edit form (day 7)
   - [x] Excel writer checked offline with sample orders; not yet against a real database
-- [ ] **Day 5 — Backend editing rules (§6–7).** Comments (author, date, text). Shared ownership check: only the assigned manager, or anyone if unassigned, may change an order. A comment assigns the manager and sets status to In work if it was null / New. Edit endpoint with validation; status New frees the order.
+- [x] **Day 5 — Backend editing rules (§6–7).** Comments (author, date, text). Shared ownership check: only the assigned manager, or anyone if unassigned, may change an order. A comment assigns the manager and sets status to In work if it was null / New. Edit endpoint with validation; status New frees the order.
+  - [x] `comments` collection (order, author, text, createdAt), indexed by order + date; `GET /orders/:id/comments` returns the history oldest first with the author's name / surname
+  - [x] Ownership check is the update filter itself (`manager` is null or the current user), so check and write are one atomic step; someone else's order → 403 (admins included), unknown id → 404
+  - [x] `POST /orders/:id/comments { text }` → 201 `{ comment, order }`; assigns the author and turns null / New into In work
+  - [x] `PATCH /orders/:id`: all 12 form fields optional, an empty value clears the field, unknown fields / empty body → 400; email, phone, age, money and enum values validated; group by id (unknown group → 400); returns the updated order
+  - [x] Status New (or none) after an edit frees the order (`manager` → null); any other status keeps it with the editor
+  - [x] `GET /orders/:id` (one order, populated like the list)
+  - [x] Validators checked offline; endpoints not yet run against a real database (no Docker / Atlas here)
 - [ ] **Day 6 — Frontend expanded row.** Click an order to show Message, UTM, comment history and a comment form; form disabled for others' orders; table refreshes after a comment.
 - [ ] **Day 7 — Edit form (§7).** Modal with all 12 optional fields, group dropdown with ADD GROUP, validation, Close / Submit, error messages.
 - [ ] **Day 8 — Backend admin (§10).** Overall and per-manager statistics by status. Create manager; list managers newest first with paging; ban / unban (also logs the manager out).
