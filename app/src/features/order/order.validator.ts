@@ -63,7 +63,8 @@ export const orderEditSchema = z
     .strictObject({
         name: editText,
         surname: editText,
-        email: editable(z.email().trim().toLowerCase().max(100)),
+        // trimmed before the format check, so " a@b.com " is accepted
+        email: editable(z.string().trim().toLowerCase().pipe(z.email().max(100))),
         // digits with an optional leading +, spaces, dashes and brackets
         phone: editable(
             z

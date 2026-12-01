@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router";
 import { downloadFile, toQuery, useAction, useApi } from "../api";
 import { FILTER_KEYS, type FilterKey, type Filters } from "../constants";
@@ -6,6 +6,8 @@ import type { Group, Order, Paginated } from "../types";
 import { Alert, Loading } from "../components/ui";
 import { Paginator } from "../components/Paginator";
 import { FilterPanel } from "../components/FilterPanel";
+import { OrderDetails } from "../components/OrderDetails";
+import { EditOrderModal } from "../components/EditOrderModal";
 
 const COLUMNS: (keyof Order)[] = [
     "id",
@@ -36,7 +38,7 @@ const formatCell = (order: Order, column: keyof Order) => {
 };
 
 // filter panel + table + paginator; page, order and every filter live in the URL.
-// TODO: expandable rows, comments, edit modal
+// A click on a row expands it (section 6); EDIT in the expanded row opens the edit form (section 7)
 export function OrdersPage() {
     const [searchParams, setSearchParams] = useSearchParams();
     const page = Math.max(1, Math.floor(Number(searchParams.get("page"))) || 1);
@@ -48,9 +50,21 @@ export function OrdersPage() {
     );
     const filterQuery = toQuery({ order, ...filters });
 
-    const { data, error, loading, reload } = useApi<Paginated<Order>>(`/orders${toQuery({ page, order, ...filters })}`);
-    const { data: groups } = useApi<Group[]>("/groups");
+    const { data, error, loading, reload, setData } = useApi<Paginated<Order>>(
+        `/orders${toQuery({ page, order, ...filters })}`
+    );
+    const { data: groups, setData: setGroups } = useApi<Group[]>("/groups");
     const excel = useAction();
+    const [expandedId, setExpandedId] = useState<string | null>(null);
+    const [editing, setEditing] = useState<Order | null>(null);
+
+    // puts the server's copy of a changed order into the table without reloading the page
+    const updateRow = (updated: Order) =>
+        setData((prev) => prev && { ...prev, data: prev.data.map((row) => (row._id === updated._id ? updated : row)) });
+
+    // a new group goes into the edit form and the filter dropdown, sorted like GET /groups
+    const addGroup = (group: Group) =>
+        setGroups((prev) => [...(prev ?? []), group].sort((a, b) => a.name.localeCompare(b.name)));
 
     // a link to a page past the end (e.g. after filtering) opens the last page instead of an empty table
     useEffect(() => {
@@ -127,15 +141,40 @@ export function OrdersPage() {
                         </tr>
                     </thead>
                     <tbody>
-                        {data?.data.map((row) => (
-                            <tr key={row._id} className="border-t border-slate-100 odd:bg-slate-50">
-                                {COLUMNS.map((column) => (
-                                    <td key={column} className="px-2 py-1.5 whitespace-nowrap">
-                                        {formatCell(row, column)}
-                                    </td>
-                                ))}
-                            </tr>
-                        ))}
+                        {data?.data.map((row, index) => {
+                            const expanded = row._id === expandedId;
+                            return (
+                                <Fragment key={row._id}>
+                                    <tr
+                                        onClick={() => setExpandedId(expanded ? null : row._id)}
+                                        aria-expanded={expanded}
+                                        className={`cursor-pointer border-t border-slate-100 hover:bg-green-50 ${
+                                            expanded ? "bg-green-100" : index % 2 ? "" : "bg-slate-50"
+                                        }`}
+                                    >
+                                        {COLUMNS.map((column) => (
+                                            <td key={column} className="px-2 py-1.5 whitespace-nowrap">
+                                                {formatCell(row, column)}
+                                            </td>
+                                        ))}
+                                    </tr>
+                                    {expanded && (
+                                        <tr className="bg-green-50">
+                                            <td colSpan={COLUMNS.length}>
+                                                {/* the table is wider than the screen: keep the panel in the visible part */}
+                                                <div className="sticky left-0 max-w-[min(calc(100vw-3rem),1504px)]">
+                                                    <OrderDetails
+                                                        order={row}
+                                                        onOrderChange={updateRow}
+                                                        onEdit={() => setEditing(row)}
+                                                    />
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    )}
+                                </Fragment>
+                            );
+                        })}
                     </tbody>
                 </table>
                 {loading && <Loading />}
@@ -150,6 +189,19 @@ export function OrdersPage() {
 
             {data && (
                 <Paginator page={data.page} totalPages={data.totalPages} onChange={(p) => setParam("page", p)} />
+            )}
+
+            {editing && (
+                <EditOrderModal
+                    order={editing}
+                    groups={groups ?? []}
+                    onClose={() => setEditing(null)}
+                    onSaved={(saved) => {
+                        updateRow(saved);
+                        setEditing(null);
+                    }}
+                    onGroupCreated={addGroup}
+                />
             )}
         </div>
     );

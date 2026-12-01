@@ -1,4 +1,4 @@
-import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode, SelectHTMLAttributes } from "react";
+import { useEffect, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes } from "react";
 
 const variants = {
     primary: "bg-green-600 text-white hover:bg-green-700",
@@ -56,4 +56,25 @@ export function Alert({ error, success }: { error?: string | null; success?: str
 
 export function Loading() {
     return <p className="py-8 text-center text-slate-400">Loading...</p>;
+}
+
+// centered dialog over a dimmed page; Escape or a click outside closes it
+export function Modal({ title, onClose, children }: { title: ReactNode; onClose: () => void; children: ReactNode }) {
+    useEffect(() => {
+        const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+        window.addEventListener("keydown", onKey);
+        return () => window.removeEventListener("keydown", onKey);
+    }, [onClose]);
+
+    return (
+        <div
+            className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/40 p-4 sm:items-center"
+            onMouseDown={(e) => e.target === e.currentTarget && onClose()}
+        >
+            <section role="dialog" aria-modal="true" className="w-full max-w-2xl rounded-lg bg-white p-5 shadow-xl">
+                <h2 className="mb-4 text-lg font-semibold">{title}</h2>
+                {children}
+            </section>
+        </div>
+    );
 }

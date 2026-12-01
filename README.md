@@ -110,6 +110,11 @@ In Docker the API connects to the `database` container: `docker-compose.yml` ove
 | POST | `/orders/:id/comments` | Bearer | `{ text }` → 201 `{ comment, order }`. Same ownership rule as PATCH; assigns the order to you and turns a null / New status into In work |
 | GET | `/groups` | Bearer | All groups `[{ _id, name }]`, sorted by name |
 | POST | `/groups` | Bearer | `{ name }` → new group (201); a name that exists in any letter case → 409 |
+| GET | `/admin/statistics` | Admin | Order counts: `{ total, "In work", New, Agree, Disagree, Dubbing }` (no status counts as New) |
+| GET | `/admin/managers?page=1` | Admin | Managers (not admins), newest first, 10 per page; each has `statistics` in the same shape for their orders |
+| POST | `/admin/managers` | Admin | `{ email, name, surname }` → 201 new manager, not active and without a password until activation; taken email → 409 |
+| PATCH | `/admin/managers/:id/ban` | Admin | Bans the manager and signs them out everywhere → updated manager |
+| PATCH | `/admin/managers/:id/unban` | Admin | Lifts the ban → updated manager |
 
 `GET /orders` and `GET /orders/excel` filters (all optional, combined with AND; an empty value such as `?name=` is ignored):
 
@@ -129,8 +134,9 @@ In responses, `manager` is `{ _id, name, surname }` and `group` is `{ _id, name 
 
 ## TODO
 
-- [ ] Expandable order row with comments (section 6, frontend)
-- [ ] Edit modal with ADD GROUP (section 7)
-- [ ] Admin panel: statistics, create manager, ban/unban (section 10)
+- [x] Expandable order row with comments (section 6, frontend)
+- [x] Edit modal with ADD GROUP (section 7)
+- [x] Admin API: statistics, create manager, managers list, ban/unban (section 10)
+- [ ] Admin panel page (section 10, frontend)
 - [ ] Activate / recovery password links (section 11)
 - [ ] Postman collection, API docs

@@ -25,7 +25,7 @@ Status and remaining work, compared against the spec (`TZ-CRM-School.pdf`). One 
 ## Missing
 - Cloud MongoDB cluster (spec requires it; only local Docker DB now)
 - Orders dump not imported (`dumps/` is empty)
-- Expandable row, comments, taking an order into work, edit form, groups, admin panel, statistics, activation / password recovery, API docs, Postman collection
+- Admin panel page (the API is done), activation / password recovery, API docs, Postman collection
 
 ## Day-by-day plan
 
@@ -64,9 +64,27 @@ Status and remaining work, compared against the spec (`TZ-CRM-School.pdf`). One 
   - [x] Status New (or none) after an edit frees the order (`manager` → null); any other status keeps it with the editor
   - [x] `GET /orders/:id` (one order, populated like the list)
   - [x] Validators checked offline; endpoints not yet run against a real database (no Docker / Atlas here)
-- [ ] **Day 6 — Frontend expanded row.** Click an order to show Message, UTM, comment history and a comment form; form disabled for others' orders; table refreshes after a comment.
-- [ ] **Day 7 — Edit form (§7).** Modal with all 12 optional fields, group dropdown with ADD GROUP, validation, Close / Submit, error messages.
-- [ ] **Day 8 — Backend admin (§10).** Overall and per-manager statistics by status. Create manager; list managers newest first with paging; ban / unban (also logs the manager out).
+- [x] **Day 6 — Frontend expanded row.** Click an order to show Message, UTM, comment history and a comment form; form disabled for others' orders; table refreshes after a comment.
+  - [x] Click a row to expand it (one at a time, click again to close): Message, UTM, EDIT button, comment history (text, author, date) and a comment form
+  - [x] Comment form and EDIT are disabled on someone else's order, with "Assigned to …" as the hint
+  - [x] After a comment the row is replaced with the order the API returns (manager, In work status), no page reload
+  - [x] The panel stays in the visible part of the screen when the wide table is scrolled sideways
+  - [x] Checked in the browser against a mock API; not yet against a real database
+- [x] **Day 7 — Edit form (§7).** Modal with all 12 optional fields, group dropdown with ADD GROUP, validation, Close / Submit, error messages.
+  - [x] `EditOrderModal`: fields in the spec's two-column order, dropdowns for Status / Course / Course format / Course type (empty = null)
+  - [x] Group dropdown + ADD GROUP (Add / Select); the new group is selected and added to the filter dropdown; a duplicate shows the 409 message
+  - [x] Client-side checks match the API (email, phone, age 0–150, whole-number sums, 50 characters); errors under each field, API errors above the buttons
+  - [x] Only changed fields are sent, so old dump values the form would reject are not re-validated; no changes → just closes
+  - [x] Close button, Escape or a click outside closes the form; the saved order replaces the table row
+  - [x] Fixed: email with spaces around it was rejected (format check ran before trim) in `PATCH /orders/:id`
+  - [x] Checked in the browser against a mock API; not yet against a real database
+- [x] **Day 8 — Backend admin (§10).** Overall and per-manager statistics by status. Create manager; list managers newest first with paging; ban / unban (also logs the manager out).
+  - [x] `/admin/*` is admin-only (403 for managers)
+  - [x] `GET /admin/statistics` → `{ total, In work, New, Agree, Disagree, Dubbing }`; no status counts as New
+  - [x] `POST /admin/managers { email, name, surname }` → 201 inactive manager without a password; taken email → 409
+  - [x] `GET /admin/managers?page=1`: managers only (no admins), newest first, 10 per page, each with the same statistics for their orders (one aggregation per page)
+  - [x] `PATCH /admin/managers/:id/ban` removes all the manager's tokens; `/unban` lifts it; admins or unknown ids → 404
+  - [x] Validators checked offline; endpoints not yet run against a real database (no Docker / Atlas here)
 - [ ] **Day 9 — Frontend admin panel.** Statistics block, Create form (Email, Name, Surname), manager cards with paging.
 - [ ] **Day 10 — Activation and recovery (§11).** 30-minute single-use link; Activate / Recovery password buttons copy it to the clipboard. Activate page with Password + Confirm Password, then redirect to login. Test the full flow with a new manager.
 - [ ] **Day 11 — Docs (§2.3).** Swagger / OpenAPI docs, Postman collection file in the repo, README rewrite with exact versions and steps for someone outside the Node stack. If MySQL is added, justify it in the README.

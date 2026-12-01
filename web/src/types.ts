@@ -54,3 +54,10 @@ export interface Group {
     _id: string;
     name: string;
 }
+
+export interface OrderComment {
+    _id: string;
+    text: string;
+    createdAt: string;
+    author: { _id: string; name: string; surname: string } | null;
+}
