@@ -1,8 +1,8 @@
-import { useState, type FormEvent, type ReactNode } from "react";
+import { useState, type FormEvent } from "react";
 import { api, useAction } from "../api";
 import { COURSE_FORMATS, COURSE_TYPES, COURSES, ORDER_STATUSES } from "../constants";
 import type { Group, Order } from "../types";
-import { Alert, Button, Input, Modal, Select } from "./ui";
+import { Alert, Button, FormField, Input, Modal, Select } from "./ui";
 
 // the 12 fields of the form (section 7), in the order PATCH /orders/:id accepts them
 type FormKey =
@@ -55,16 +55,6 @@ const validate = (values: FormValues) => {
         errors.alreadyPaid = "Whole number, 0 or more";
     return errors;
 };
-
-function FormField({ label, error, children }: { label: string; error?: string; children: ReactNode }) {
-    return (
-        <label className="block space-y-1">
-            <span className="text-xs font-medium text-slate-500 uppercase">{label}</span>
-            {children}
-            {error && <span className="block text-xs text-red-600">{error}</span>}
-        </label>
-    );
-}
 
 interface EditOrderModalProps {
     order: Order;

@@ -23,3 +23,6 @@ export const FILTER_KEYS = [
 
 export type FilterKey = (typeof FILTER_KEYS)[number];
 export type Filters = Record<FilterKey, string>;
+
+// section 10: statistics are shown in this order
+export const STATISTICS_KEYS = ["total", "Agree", "In work", "Disagree", "Dubbing", "New"] as const;

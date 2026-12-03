@@ -39,6 +39,17 @@ export function Field({ label, children }: { label: string; children: ReactNode 
     );
 }
 
+// a form field with its validation message under the input
+export function FormField({ label, error, children }: { label: string; error?: string; children: ReactNode }) {
+    return (
+        <label className="block space-y-1">
+            <span className="text-xs font-medium text-slate-500 uppercase">{label}</span>
+            {children}
+            {error && <span className="block text-xs text-red-600">{error}</span>}
+        </label>
+    );
+}
+
 export function Card({ title, children, className = "" }: { title?: ReactNode; children: ReactNode; className?: string }) {
     return (
         <section className={`rounded-lg bg-white p-4 shadow-sm ${className}`}>

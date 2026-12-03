@@ -61,3 +61,12 @@ export interface OrderComment {
     createdAt: string;
     author: { _id: string; name: string; surname: string } | null;
 }
+
+// order counts from GET /admin/statistics and each manager card; no status counts as New
+export type OrderStatistics = { total: number } & Record<"In work" | "New" | "Agree" | "Disagree" | "Dubbing", number>;
+
+// a card in the admin panel's managers list (GET /admin/managers)
+export interface Manager extends User {
+    createdAt: string;
+    statistics: OrderStatistics;
+}

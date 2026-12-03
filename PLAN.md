@@ -25,7 +25,7 @@ Status and remaining work, compared against the spec (`TZ-CRM-School.pdf`). One 
 ## Missing
 - Cloud MongoDB cluster (spec requires it; only local Docker DB now)
 - Orders dump not imported (`dumps/` is empty)
-- Admin panel page (the API is done), activation / password recovery, API docs, Postman collection
+- Activation / password recovery, API docs, Postman collection
 
 ## Day-by-day plan
 
@@ -85,7 +85,14 @@ Status and remaining work, compared against the spec (`TZ-CRM-School.pdf`). One 
   - [x] `GET /admin/managers?page=1`: managers only (no admins), newest first, 10 per page, each with the same statistics for their orders (one aggregation per page)
   - [x] `PATCH /admin/managers/:id/ban` removes all the manager's tokens; `/unban` lifts it; admins or unknown ids → 404
   - [x] Validators checked offline; endpoints not yet run against a real database (no Docker / Atlas here)
-- [ ] **Day 9 — Frontend admin panel.** Statistics block, Create form (Email, Name, Surname), manager cards with paging.
+- [x] **Day 9 — Frontend admin panel.** Statistics block, Create form (Email, Name, Surname), manager cards with paging.
+  - [x] Statistics block in the spec order (total, Agree, In work, Disagree, Dubbing, New) with the Create button
+  - [x] `CreateManagerModal`: Email / Name / Surname, Cancel / Create; same checks as the API (required, email format, 50 characters), a taken email shows the 409 message
+  - [x] A new manager opens page 1, where it is at the top
+  - [x] Manager cards: id, email, name, surname, is_active, last_login and their own statistics; 10 per page with the §4.1 paginator, `?page` in the URL, an out-of-range page opens the last one
+  - [x] Ban / Unban buttons (the API was ready): the card updates in place, a banned card is marked; Activate / Recovery password come on day 10
+  - [x] `FormField` moved to `ui.tsx`, shared by both modals
+  - [x] Checked in the browser against a mock API; not yet against a real database
 - [ ] **Day 10 — Activation and recovery (§11).** 30-minute single-use link; Activate / Recovery password buttons copy it to the clipboard. Activate page with Password + Confirm Password, then redirect to login. Test the full flow with a new manager.
 - [ ] **Day 11 — Docs (§2.3).** Swagger / OpenAPI docs, Postman collection file in the repo, README rewrite with exact versions and steps for someone outside the Node stack. If MySQL is added, justify it in the README.
 - [ ] **Day 12 — Testing and buffer.** Compare every feature with `http://bigbird.space:82`; edge cases (expired link, banned manager, bad URL params); bug fixes; check `docker compose up --build` on a clean machine.

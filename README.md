@@ -137,6 +137,6 @@ In responses, `manager` is `{ _id, name, surname }` and `group` is `{ _id, name 
 - [x] Expandable order row with comments (section 6, frontend)
 - [x] Edit modal with ADD GROUP (section 7)
 - [x] Admin API: statistics, create manager, managers list, ban/unban (section 10)
-- [ ] Admin panel page (section 10, frontend)
+- [x] Admin panel page (section 10, frontend)
 - [ ] Activate / recovery password links (section 11)
 - [ ] Postman collection, API docs
