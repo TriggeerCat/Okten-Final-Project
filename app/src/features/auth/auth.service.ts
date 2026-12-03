@@ -3,7 +3,8 @@ import { STATUS_CODES } from "../../enums/status-codes.enum";
 import { userService } from "../user/user.service";
 import { tokenService } from "../token/token.service";
 import { ITokenPayload } from "../token/token.interface";
-import { ISignIn } from "./auth.validator";
+import { ISetPassword, ISignIn } from "./auth.validator";
+import { UserModel } from "../user/user.model";
 
 class AuthService {
     public async signIn({ email, password }: ISignIn) {
@@ -30,6 +31,27 @@ class AuthService {
 
     public async signOut(accessToken: string) {
         await tokenService.deleteByAccessToken(accessToken);
+    }
+
+    // the activate page asks who the link is for before showing the form
+    public async getActionTokenUser(token: string) {
+        const { userId } = await tokenService.checkActionToken(token);
+        const user = await userService.getById(userId);
+        if (!user) throw new ApiError("The link is invalid or has expired", STATUS_CODES.bad_request);
+        const { email, name, surname, is_active } = user;
+        return { email, name, surname, is_active };
+    }
+
+    // activation and password recovery are the same step (section 11): set the password and activate.
+    // Existing sessions are signed out, so a recovered account can't stay open somewhere else
+    public async setPasswordByActionToken(token: string, { password }: ISetPassword) {
+        const { userId } = await tokenService.consumeActionToken(token);
+        const user = await UserModel.findByIdAndUpdate(userId, {
+            password: await userService.hashPassword(password),
+            is_active: true
+        });
+        if (!user) throw new ApiError("The link is invalid or has expired", STATUS_CODES.bad_request);
+        await tokenService.deleteAllByUserId(userId);
     }
 
     public async me(userId: string) {

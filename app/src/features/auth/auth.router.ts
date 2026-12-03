@@ -3,7 +3,7 @@ import { Router } from "express";
 import { authController } from "./auth.controller";
 import { authMiddleware } from "./auth.middleware";
 import { commonMiddleware } from "../api/common.middleware";
-import { signInSchema } from "./auth.validator";
+import { setPasswordSchema, signInSchema } from "./auth.validator";
 
 const router = Router();
 
@@ -12,6 +12,8 @@ router.post("/refresh", authMiddleware.checkRefreshToken, authController.refresh
 router.post("/sign-out", authMiddleware.checkAccessToken, authController.signOut);
 router.get("/me", authMiddleware.checkAccessToken, authController.me);
 
-// TODO: POST /activate/:token and POST /recovery/:token (set password by action token)
+// activate / recovery password link (section 11): the same endpoint serves both
+router.get("/activate/:token", authController.getActionTokenUser);
+router.post("/activate/:token", commonMiddleware.validate(setPasswordSchema, "body"), authController.setPassword);
 
 export const authRouter = router;

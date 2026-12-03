@@ -92,6 +92,18 @@ export async function api<T>(path: string, options: RequestOptions = {}): Promis
     return (await response.json().catch(() => null)) as T;
 }
 
+// for pages without a signed-in user (activate link): no token, and a 401 is just an error, not a sign-out
+export async function publicApi<T>(path: string, options: RequestOptions = {}): Promise<T> {
+    const response = await fetch(BASE_URL + path, {
+        method: options.method ?? "GET",
+        headers: options.body !== undefined ? { "Content-Type": "application/json" } : {},
+        body: options.body !== undefined ? JSON.stringify(options.body) : undefined
+    });
+    if (response.status === 204) return undefined as T;
+    if (!response.ok) throw await toApiError(response);
+    return (await response.json().catch(() => null)) as T;
+}
+
 // a plain <a href> can't send the Authorization header, so the file is fetched and saved from a blob
 export async function downloadFile(path: string, fallbackName: string) {
     const response = await authFetch(path);

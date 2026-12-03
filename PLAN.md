@@ -93,7 +93,15 @@ Status and remaining work, compared against the spec (`TZ-CRM-School.pdf`). One 
   - [x] Ban / Unban buttons (the API was ready): the card updates in place, a banned card is marked; Activate / Recovery password come on day 10
   - [x] `FormField` moved to `ui.tsx`, shared by both modals
   - [x] Checked in the browser against a mock API; not yet against a real database
-- [ ] **Day 10 — Activation and recovery (§11).** 30-minute single-use link; Activate / Recovery password buttons copy it to the clipboard. Activate page with Password + Confirm Password, then redirect to login. Test the full flow with a new manager.
+- [x] **Day 10 — Activation and recovery (§11).** 30-minute single-use link; Activate / Recovery password buttons copy it to the clipboard. Activate page with Password + Confirm Password, then redirect to login. Test the full flow with a new manager.
+  - [x] `action_tokens` collection: a link works only while stored; using it deletes it in the same step (single use), a new link replaces the manager's previous one, MongoDB's TTL index drops expired ones (30 min, `JWT_ACTION_LIFETIME`)
+  - [x] `POST /admin/managers/:id/action-token` → 201 `{ token }` (admins only; unknown id or an admin → 404); one endpoint for both buttons
+  - [x] `GET /auth/activate/:token` → who the link is for; `POST /auth/activate/:token { password, confirmPassword }` → 204 sets the password, activates the account and signs the user out everywhere; a bad, expired or used link → 400 (not 401, so the frontend doesn't treat it as a sign-out)
+  - [x] Password rules: 8–128 characters, no spaces at the start / end, Confirm must match (same checks on the client)
+  - [x] Card button is Activate for an inactive manager, Recovery password for an active one; the link is copied (`navigator.clipboard`, or `execCommand` on plain http) and also shown on the card in case the browser blocks the clipboard
+  - [x] Activate page checks the link first (an expired / used link shows an error instead of the form), then goes to the login page with a message and the email filled in; a signed-in user (e.g. the admin testing the link) is signed out first
+  - [x] Every JWT gets a random `jti`, so two tokens signed in the same second differ
+  - [x] Full flow checked in the browser against a mock API (create link → mismatched confirm → activate → sign in as the manager → used link rejected → card shows Recovery password); not yet against a real database
 - [ ] **Day 11 — Docs (§2.3).** Swagger / OpenAPI docs, Postman collection file in the repo, README rewrite with exact versions and steps for someone outside the Node stack. If MySQL is added, justify it in the README.
 - [ ] **Day 12 — Testing and buffer.** Compare every feature with `http://bigbird.space:82`; edge cases (expired link, banned manager, bad URL params); bug fixes; check `docker compose up --build` on a clean machine.
 

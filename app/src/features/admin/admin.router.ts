@@ -16,6 +16,9 @@ router.get("/statistics", adminController.getStatistics);
 router.get("/managers", commonMiddleware.validate(managerListQuerySchema, "query"), adminController.getManagers);
 router.post("/managers", commonMiddleware.validate(createManagerSchema, "body"), adminController.createManager);
 
+// Activate / Recovery password link (section 11)
+router.post("/managers/:id/action-token", commonMiddleware.validateId, adminController.createActionToken);
+
 router.patch("/managers/:id/ban", commonMiddleware.validateId, adminController.ban);
 router.patch("/managers/:id/unban", commonMiddleware.validateId, adminController.unban);
 

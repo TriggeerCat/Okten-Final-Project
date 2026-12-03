@@ -5,7 +5,8 @@ import type { Manager, OrderStatistics, Paginated, User } from "../types";
 import { Alert, Button, Card, Loading } from "../components/ui";
 import { Paginator } from "../components/Paginator";
 import { CreateManagerModal } from "../components/CreateManagerModal";
-import { ManagerCard, StatisticsList } from "../components/ManagerCard";
+import { ManagerCard, StatisticsList, type ActionLink } from "../components/ManagerCard";
+import { copyText } from "../clipboard";
 
 // admin panel (section 10): order statistics, Create button, managers newest first with paging (?page in the URL)
 export function AdminPage() {
@@ -17,6 +18,7 @@ export function AdminPage() {
     const action = useAction();
     const [creating, setCreating] = useState(false);
     const [pendingId, setPendingId] = useState<string | null>(null);
+    const [actionLinks, setActionLinks] = useState<Record<string, ActionLink>>({});
 
     const setPage = (next: number) => setSearchParams(next > 1 ? { page: String(next) } : {});
 
@@ -31,6 +33,20 @@ export function AdminPage() {
         setCreating(false);
         if (page === 1) managers.reload();
         else setPage(1);
+    };
+
+    // Activate / Recovery password (section 11): a new single-use link, copied to the clipboard
+    const createActionLink = async (manager: Manager) => {
+        setPendingId(manager._id);
+        const result = await action.run(() =>
+            api<{ token: string }>(`/admin/managers/${manager._id}/action-token`, { method: "POST" })
+        );
+        if (result) {
+            const link = `${window.location.origin}/activate/${result.token}`;
+            const copied = await copyText(link);
+            setActionLinks((prev) => ({ ...prev, [manager._id]: { link, copied } }));
+        }
+        setPendingId(null);
     };
 
     // the API returns the user without statistics, so they are kept from the card
@@ -76,6 +92,8 @@ export function AdminPage() {
                         key={manager._id}
                         manager={manager}
                         pending={pendingId === manager._id}
+                        actionLink={actionLinks[manager._id]}
+                        onActionLink={() => createActionLink(manager)}
                         onBan={() => setBanned(manager, true)}
                         onUnban={() => setBanned(manager, false)}
                     />

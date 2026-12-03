@@ -26,3 +26,7 @@ export type Filters = Record<FilterKey, string>;
 
 // section 10: statistics are shown in this order
 export const STATISTICS_KEYS = ["total", "Agree", "In work", "Disagree", "Dubbing", "New"] as const;
+
+// section 11: same rules as setPasswordSchema on the server
+export const PASSWORD_MIN = 8;
+export const PASSWORD_MAX = 128;

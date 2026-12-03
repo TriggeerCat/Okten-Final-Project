@@ -102,6 +102,8 @@ In Docker the API connects to the `database` container: `docker-compose.yml` ove
 | POST | `/auth/refresh` | – | `{ refreshToken }` → new token pair (refresh tokens are single use) |
 | POST | `/auth/sign-out` | Bearer | Removes the current token pair |
 | GET | `/auth/me` | Bearer | Current user |
+| GET | `/auth/activate/:token` | – | Who an activate / recovery link is for: `{ email, name, surname, is_active }`; a bad, expired or used link → 400 |
+| POST | `/auth/activate/:token` | – | `{ password, confirmPassword }` (8–128 characters, must match) → 204. Sets the password, activates the account, signs the user out everywhere and uses up the link |
 | GET | `/orders?page=1&order=-id` | Bearer | Orders, 25 per page, sorted by `order` (`-` = DESC), with optional filters (below) |
 | GET | `/orders/excel?order=-id` | Bearer | All orders matching the same filters and sort, as an `.xlsx` file |
 | GET | `/orders/:id` | Bearer | One order (`:id` is the order's `_id`), populated like the list |
@@ -113,6 +115,7 @@ In Docker the API connects to the `database` container: `docker-compose.yml` ove
 | GET | `/admin/statistics` | Admin | Order counts: `{ total, "In work", New, Agree, Disagree, Dubbing }` (no status counts as New) |
 | GET | `/admin/managers?page=1` | Admin | Managers (not admins), newest first, 10 per page; each has `statistics` in the same shape for their orders |
 | POST | `/admin/managers` | Admin | `{ email, name, surname }` → 201 new manager, not active and without a password until activation; taken email → 409 |
+| POST | `/admin/managers/:id/action-token` | Admin | → 201 `{ token }` for the link `<frontend>/activate/<token>` (Activate and Recovery password). Works once, for 30 minutes; a new link replaces the previous one |
 | PATCH | `/admin/managers/:id/ban` | Admin | Bans the manager and signs them out everywhere → updated manager |
 | PATCH | `/admin/managers/:id/unban` | Admin | Lifts the ban → updated manager |
 
@@ -138,5 +141,5 @@ In responses, `manager` is `{ _id, name, surname }` and `group` is `{ _id, name 
 - [x] Edit modal with ADD GROUP (section 7)
 - [x] Admin API: statistics, create manager, managers list, ban/unban (section 10)
 - [x] Admin panel page (section 10, frontend)
-- [ ] Activate / recovery password links (section 11)
+- [x] Activate / recovery password links (section 11)
 - [ ] Postman collection, API docs

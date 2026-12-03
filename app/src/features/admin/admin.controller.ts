@@ -18,6 +18,10 @@ class AdminController {
         res.status(STATUS_CODES.created).json(await adminService.createManager(req.body));
     }
 
+    public async createActionToken(req: Request<{ id: string }>, res: Response) {
+        res.status(STATUS_CODES.created).json(await adminService.createActionToken(req.params.id));
+    }
+
     public async ban(req: Request<{ id: string }>, res: Response) {
         res.json(await adminService.setBanned(req.params.id, true));
     }

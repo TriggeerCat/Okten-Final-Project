@@ -70,3 +70,6 @@ export interface Manager extends User {
     createdAt: string;
     statistics: OrderStatistics;
 }
+
+// who an activate / recovery link is for (GET /auth/activate/:token)
+export type ActionTokenUser = Pick<User, "email" | "name" | "surname" | "is_active">;

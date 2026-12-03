@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { Navigate, useNavigate } from "react-router";
+import { Navigate, useLocation, useNavigate } from "react-router";
 import { useAuth } from "../auth";
 import { useAction } from "../api";
 import { Alert, Button, Card, Field, Input } from "../components/ui";
@@ -7,8 +7,10 @@ import { Alert, Button, Card, Field, Input } from "../components/ui";
 export function LoginPage() {
     const { user, signIn } = useAuth();
     const navigate = useNavigate();
+    // the activate page sends a message and the manager's email
+    const state = useLocation().state as { message?: string; email?: string } | null;
     const { pending, error, run } = useAction();
-    const [email, setEmail] = useState("");
+    const [email, setEmail] = useState(state?.email ?? "");
     const [password, setPassword] = useState("");
 
     if (user) return <Navigate to="/orders" replace />;
@@ -25,6 +27,7 @@ export function LoginPage() {
         <div className="flex min-h-[70vh] items-center justify-center">
             <Card className="w-full max-w-sm">
                 <form onSubmit={submit} className="space-y-3">
+                    <Alert success={error ? null : state?.message} />
                     <Field label="Email">
                         <Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
                     </Field>

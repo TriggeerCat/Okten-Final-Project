@@ -80,6 +80,15 @@ class AdminService {
         return { ...manager, statistics: emptyStatistics() };
     }
 
+    // Activate / Recovery password buttons (section 11): a 30-minute single-use link token.
+    // Both buttons work the same way; a new link replaces the manager's previous one
+    public async createActionToken(managerId: string) {
+        const manager = await UserModel.findOne({ _id: managerId, role: ROLES.manager }, { role: 1 }).lean();
+        if (!manager) throw new ApiError("Manager not found", STATUS_CODES.not_found);
+        const token = await tokenService.createActionToken({ userId: managerId, role: manager.role });
+        return { token };
+    }
+
     // a ban also signs the manager out everywhere (auth middleware checks is_banned on every request too)
     public async setBanned(managerId: string, is_banned: boolean) {
         const manager = await UserModel.findOneAndUpdate(
