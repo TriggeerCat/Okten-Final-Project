@@ -28,6 +28,9 @@ services:
       - FRONTEND_URL=http://localhost:5173
       # requests come through nginx in the web service
       - TRUST_PROXY=1
+    volumes:
+      # orders.dump for the import script (docker compose run --rm app node dist/scripts/import-orders.js)
+      - ./dumps:/dumps:ro
     depends_on:
       - database
     restart: on-failure

@@ -1,0 +1,1045 @@
+{
+    "info": {
+        "name": "CRM Programming School",
+        "description": "Requests for the CRM Programming School API.\n\n1. Set `baseUrl` on the collection's Variables tab (default `http://localhost:5000`; through the frontend: `http://localhost:5173/api`).\n2. Run **Auth / Sign in**. It saves `accessToken` and `refreshToken`; every other request uses `accessToken` as the Bearer token.\n3. When requests start returning 401 (the access token lives 10 minutes), run **Auth / Refresh**.\n\nRequests that create something save its id (`orderId`, `groupId`, `managerId`, `actionToken`) for the requests after them, so running a folder top to bottom works.\nFull docs: `{{baseUrl}}/docs/`.",
+        "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+    },
+    "auth": {
+        "type": "bearer",
+        "bearer": [
+            {
+                "key": "token",
+                "value": "{{accessToken}}",
+                "type": "string"
+            }
+        ]
+    },
+    "variable": [
+        {
+            "key": "baseUrl",
+            "value": "http://localhost:5000"
+        },
+        {
+            "key": "email",
+            "value": "admin@gmail.com"
+        },
+        {
+            "key": "password",
+            "value": "admin"
+        },
+        {
+            "key": "accessToken",
+            "value": ""
+        },
+        {
+            "key": "refreshToken",
+            "value": ""
+        },
+        {
+            "key": "orderId",
+            "value": ""
+        },
+        {
+            "key": "groupId",
+            "value": ""
+        },
+        {
+            "key": "managerId",
+            "value": ""
+        },
+        {
+            "key": "actionToken",
+            "value": ""
+        }
+    ],
+    "item": [
+        {
+            "name": "Health",
+            "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                    "raw": "{{baseUrl}}/health",
+                    "host": [
+                        "{{baseUrl}}"
+                    ],
+                    "path": [
+                        "health"
+                    ]
+                },
+                "auth": {
+                    "type": "noauth"
+                }
+            },
+            "response": [],
+            "event": [
+                {
+                    "listen": "test",
+                    "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                            "pm.test(\"Status 200\", () => pm.response.to.have.status(200));"
+                        ]
+                    }
+                }
+            ]
+        },
+        {
+            "name": "Auth",
+            "item": [
+                {
+                    "name": "Sign in",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/auth/sign-in",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "auth",
+                                "sign-in"
+                            ]
+                        },
+                        "description": "Saves the token pair to the collection variables. Change `email` / `password` to sign in as a manager.",
+                        "auth": {
+                            "type": "noauth"
+                        },
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"email\": \"{{email}}\",\n    \"password\": \"{{password}}\"\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        }
+                    },
+                    "response": [],
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                                    "const { tokens } = pm.response.json();",
+                                    "pm.collectionVariables.set(\"accessToken\", tokens.accessToken);",
+                                    "pm.collectionVariables.set(\"refreshToken\", tokens.refreshToken);"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Refresh",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/auth/refresh",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "auth",
+                                "refresh"
+                            ]
+                        },
+                        "description": "Refresh tokens are single use: the old pair stops working.",
+                        "auth": {
+                            "type": "noauth"
+                        },
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"refreshToken\": \"{{refreshToken}}\"\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        }
+                    },
+                    "response": [],
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                                    "const tokens = pm.response.json();",
+                                    "pm.collectionVariables.set(\"accessToken\", tokens.accessToken);",
+                                    "pm.collectionVariables.set(\"refreshToken\", tokens.refreshToken);"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Me",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/auth/me",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "auth",
+                                "me"
+                            ]
+                        }
+                    },
+                    "response": [],
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test(\"Status 200\", () => pm.response.to.have.status(200));"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Activate link: who it is for",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/auth/activate/{{actionToken}}",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "auth",
+                                "activate",
+                                "{{actionToken}}"
+                            ]
+                        },
+                        "description": "Run **Admin / Activate or recovery link** first.",
+                        "auth": {
+                            "type": "noauth"
+                        }
+                    },
+                    "response": [],
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test(\"Status 200\", () => pm.response.to.have.status(200));"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Activate link: set password",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/auth/activate/{{actionToken}}",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "auth",
+                                "activate",
+                                "{{actionToken}}"
+                            ]
+                        },
+                        "description": "Sets the password and activates the account. The link works once: running this again returns 400.",
+                        "auth": {
+                            "type": "noauth"
+                        },
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"password\": \"manager-pass-1\",\n    \"confirmPassword\": \"manager-pass-1\"\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        }
+                    },
+                    "response": [],
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test(\"Status 204\", () => pm.response.to.have.status(204));"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Sign out",
+                    "request": {
+                        "method": "POST",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/auth/sign-out",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "auth",
+                                "sign-out"
+                            ]
+                        },
+                        "description": "The current token pair stops working."
+                    },
+                    "response": [],
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test(\"Status 204\", () => pm.response.to.have.status(204));"
+                                ]
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "name": "Orders",
+            "item": [
+                {
+                    "name": "Orders (page, sort, filters)",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/orders?page=1&order=-id",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "orders"
+                            ],
+                            "query": [
+                                {
+                                    "key": "page",
+                                    "value": "1"
+                                },
+                                {
+                                    "key": "order",
+                                    "value": "-id",
+                                    "description": "Sort field, `-` = DESC"
+                                },
+                                {
+                                    "key": "name",
+                                    "value": "",
+                                    "description": "Substring, case-insensitive",
+                                    "disabled": true
+                                },
+                                {
+                                    "key": "surname",
+                                    "value": "",
+                                    "disabled": true
+                                },
+                                {
+                                    "key": "email",
+                                    "value": "",
+                                    "disabled": true
+                                },
+                                {
+                                    "key": "phone",
+                                    "value": "",
+                                    "disabled": true
+                                },
+                                {
+                                    "key": "age",
+                                    "value": "",
+                                    "disabled": true
+                                },
+                                {
+                                    "key": "course",
+                                    "value": "FS",
+                                    "description": "FS, QACX, JCX, JSCX, FE, PCX",
+                                    "disabled": true
+                                },
+                                {
+                                    "key": "course_format",
+                                    "value": "online",
+                                    "description": "static, online",
+                                    "disabled": true
+                                },
+                                {
+                                    "key": "course_type",
+                                    "value": "pro",
+                                    "description": "pro, minimal, premium, incubator, vip",
+                                    "disabled": true
+                                },
+                                {
+                                    "key": "status",
+                                    "value": "New",
+                                    "description": "In work, New, Agree, Disagree, Dubbing",
+                                    "disabled": true
+                                },
+                                {
+                                    "key": "group",
+                                    "value": "",
+                                    "description": "Group name",
+                                    "disabled": true
+                                },
+                                {
+                                    "key": "start_date",
+                                    "value": "2022-01-01",
+                                    "description": "YYYY-MM-DD, inclusive",
+                                    "disabled": true
+                                },
+                                {
+                                    "key": "end_date",
+                                    "value": "2022-12-31",
+                                    "description": "YYYY-MM-DD, inclusive",
+                                    "disabled": true
+                                },
+                                {
+                                    "key": "my",
+                                    "value": "true",
+                                    "description": "Only my orders",
+                                    "disabled": true
+                                }
+                            ]
+                        },
+                        "description": "25 per page. Enable the filters you need in the Params tab. Saves the first order's `_id` as `orderId`."
+                    },
+                    "response": [],
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                                    "const { data } = pm.response.json();",
+                                    "if (data.length) pm.collectionVariables.set(\"orderId\", data[0]._id);"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Order by id",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/orders/{{orderId}}",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "orders",
+                                "{{orderId}}"
+                            ]
+                        }
+                    },
+                    "response": [],
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test(\"Status 200\", () => pm.response.to.have.status(200));"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Edit order",
+                    "request": {
+                        "method": "PATCH",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/orders/{{orderId}}",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "orders",
+                                "{{orderId}}"
+                            ]
+                        },
+                        "description": "Any of: name, surname, email, phone, age, course, course_format, course_type, status, sum, alreadyPaid, group (group `_id`). An empty string or null clears a field. 403 if the order belongs to another manager.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"status\": \"Agree\",\n    \"sum\": 30000,\n    \"alreadyPaid\": 10000\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        }
+                    },
+                    "response": [],
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test(\"Status 200\", () => pm.response.to.have.status(200));"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Comments",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/orders/{{orderId}}/comments",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "orders",
+                                "{{orderId}}",
+                                "comments"
+                            ]
+                        }
+                    },
+                    "response": [],
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test(\"Status 200\", () => pm.response.to.have.status(200));"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Add comment",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/orders/{{orderId}}/comments",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "orders",
+                                "{{orderId}}",
+                                "comments"
+                            ]
+                        },
+                        "description": "Assigns the order to you; a null / New status becomes In work.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"text\": \"Called, will think about it\"\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        }
+                    },
+                    "response": [],
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test(\"Status 201\", () => pm.response.to.have.status(201));"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Excel export",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/orders/excel?order=-id",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "orders",
+                                "excel"
+                            ],
+                            "query": [
+                                {
+                                    "key": "order",
+                                    "value": "-id",
+                                    "description": "Sort field, `-` = DESC"
+                                },
+                                {
+                                    "key": "name",
+                                    "value": "",
+                                    "description": "Substring, case-insensitive",
+                                    "disabled": true
+                                },
+                                {
+                                    "key": "surname",
+                                    "value": "",
+                                    "disabled": true
+                                },
+                                {
+                                    "key": "email",
+                                    "value": "",
+                                    "disabled": true
+                                },
+                                {
+                                    "key": "phone",
+                                    "value": "",
+                                    "disabled": true
+                                },
+                                {
+                                    "key": "age",
+                                    "value": "",
+                                    "disabled": true
+                                },
+                                {
+                                    "key": "course",
+                                    "value": "FS",
+                                    "description": "FS, QACX, JCX, JSCX, FE, PCX",
+                                    "disabled": true
+                                },
+                                {
+                                    "key": "course_format",
+                                    "value": "online",
+                                    "description": "static, online",
+                                    "disabled": true
+                                },
+                                {
+                                    "key": "course_type",
+                                    "value": "pro",
+                                    "description": "pro, minimal, premium, incubator, vip",
+                                    "disabled": true
+                                },
+                                {
+                                    "key": "status",
+                                    "value": "New",
+                                    "description": "In work, New, Agree, Disagree, Dubbing",
+                                    "disabled": true
+                                },
+                                {
+                                    "key": "group",
+                                    "value": "",
+                                    "description": "Group name",
+                                    "disabled": true
+                                },
+                                {
+                                    "key": "start_date",
+                                    "value": "2022-01-01",
+                                    "description": "YYYY-MM-DD, inclusive",
+                                    "disabled": true
+                                },
+                                {
+                                    "key": "end_date",
+                                    "value": "2022-12-31",
+                                    "description": "YYYY-MM-DD, inclusive",
+                                    "disabled": true
+                                },
+                                {
+                                    "key": "my",
+                                    "value": "true",
+                                    "description": "Only my orders",
+                                    "disabled": true
+                                }
+                            ]
+                        },
+                        "description": "Same filters as the list, all matching orders. Use **Send and Download** to save the .xlsx file."
+                    },
+                    "response": [],
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test(\"Status 200\", () => pm.response.to.have.status(200));"
+                                ]
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "name": "Groups",
+            "item": [
+                {
+                    "name": "Groups",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/groups",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "groups"
+                            ]
+                        }
+                    },
+                    "response": [],
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test(\"Status 200\", () => pm.response.to.have.status(200));"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Add group",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/groups",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "groups"
+                            ]
+                        },
+                        "description": "409 if the name exists (in any letter case). Saves the new group's `_id` as `groupId`.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"name\": \"group-{{$timestamp}}\"\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        }
+                    },
+                    "response": [],
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test(\"Status 201\", () => pm.response.to.have.status(201));",
+                                    "pm.collectionVariables.set(\"groupId\", pm.response.json()._id);"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Set order group",
+                    "request": {
+                        "method": "PATCH",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/orders/{{orderId}}",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "orders",
+                                "{{orderId}}"
+                            ]
+                        },
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"group\": \"{{groupId}}\"\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        }
+                    },
+                    "response": [],
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test(\"Status 200\", () => pm.response.to.have.status(200));"
+                                ]
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "name": "Admin",
+            "description": "Admin only: sign in as admin@gmail.com first.",
+            "item": [
+                {
+                    "name": "Statistics",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/admin/statistics",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "admin",
+                                "statistics"
+                            ]
+                        }
+                    },
+                    "response": [],
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test(\"Status 200\", () => pm.response.to.have.status(200));"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Managers",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/admin/managers?page=1",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "admin",
+                                "managers"
+                            ],
+                            "query": [
+                                {
+                                    "key": "page",
+                                    "value": "1"
+                                }
+                            ]
+                        }
+                    },
+                    "response": [],
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test(\"Status 200\", () => pm.response.to.have.status(200));"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Create manager",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/admin/managers",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "admin",
+                                "managers"
+                            ]
+                        },
+                        "description": "Saves the new manager's `_id` as `managerId`. The manager signs in after using an activate link.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"email\": \"manager{{$timestamp}}@gmail.com\",\n    \"name\": \"Олена\",\n    \"surname\": \"Коваль\"\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        }
+                    },
+                    "response": [],
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test(\"Status 201\", () => pm.response.to.have.status(201));",
+                                    "pm.collectionVariables.set(\"managerId\", pm.response.json()._id);"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Activate or recovery link",
+                    "request": {
+                        "method": "POST",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/admin/managers/{{managerId}}/action-token",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "admin",
+                                "managers",
+                                "{{managerId}}",
+                                "action-token"
+                            ]
+                        },
+                        "description": "Saves the token as `actionToken`. The link is `<frontend>/activate/<token>`; it works once, for 30 minutes."
+                    },
+                    "response": [],
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test(\"Status 201\", () => pm.response.to.have.status(201));",
+                                    "pm.collectionVariables.set(\"actionToken\", pm.response.json().token);"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Ban manager",
+                    "request": {
+                        "method": "PATCH",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/admin/managers/{{managerId}}/ban",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "admin",
+                                "managers",
+                                "{{managerId}}",
+                                "ban"
+                            ]
+                        },
+                        "description": "Also signs the manager out everywhere."
+                    },
+                    "response": [],
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test(\"Status 200\", () => pm.response.to.have.status(200));"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Unban manager",
+                    "request": {
+                        "method": "PATCH",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/admin/managers/{{managerId}}/unban",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "admin",
+                                "managers",
+                                "{{managerId}}",
+                                "unban"
+                            ]
+                        }
+                    },
+                    "response": [],
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test(\"Status 200\", () => pm.response.to.have.status(200));"
+                                ]
+                            }
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

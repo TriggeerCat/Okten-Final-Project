@@ -24,8 +24,7 @@ Status and remaining work, compared against the spec (`TZ-CRM-School.pdf`). One 
 
 ## Missing
 - Cloud MongoDB cluster (spec requires it; only local Docker DB now)
-- Orders dump not imported (`dumps/` is empty)
-- Activation / password recovery, API docs, Postman collection
+- Orders dump: imported into the local Docker database; not yet into Atlas
 
 ## Day-by-day plan
 
@@ -102,8 +101,19 @@ Status and remaining work, compared against the spec (`TZ-CRM-School.pdf`). One 
   - [x] Activate page checks the link first (an expired / used link shows an error instead of the form), then goes to the login page with a message and the email filled in; a signed-in user (e.g. the admin testing the link) is signed out first
   - [x] Every JWT gets a random `jti`, so two tokens signed in the same second differ
   - [x] Full flow checked in the browser against a mock API (create link → mismatched confirm → activate → sign in as the manager → used link rejected → card shows Recovery password); not yet against a real database
-- [ ] **Day 11 — Docs (§2.3).** Swagger / OpenAPI docs, Postman collection file in the repo, README rewrite with exact versions and steps for someone outside the Node stack. If MySQL is added, justify it in the README.
-- [ ] **Day 12 — Testing and buffer.** Compare every feature with `http://bigbird.space:82`; edge cases (expired link, banned manager, bad URL params); bug fixes; check `docker compose up --build` on a clean machine.
+- [x] **Day 11 — Docs (§2.3).** Swagger / OpenAPI docs, Postman collection file in the repo, README rewrite with exact versions and steps for someone outside the Node stack. If MySQL is added, justify it in the README.
+  - [x] OpenAPI 3.0 document (`app/src/docs/openapi.ts`) for all 21 endpoints: bodies, responses, error codes, examples; enum values come from the validators' constants
+  - [x] Swagger UI at `/docs/` (also `/api/docs/` through nginx; "Try it out" works under both), raw file at `/docs/openapi.json`; Authorize keeps the token across reloads
+  - [x] `postman/CRM-School.postman_collection.json`: every endpoint; Sign in / Refresh save the tokens, requests that create something save their ids for the next ones
+  - [x] README rewritten: exact versions, a Docker-only quick start (no Node.js), dump import through Docker (`./dumps` is mounted into the API container), Swagger / Postman how-to, troubleshooting; MongoDB only, so no MySQL to justify
+  - [x] Swagger UI checked in the browser (no schema errors, requests go to the right base URL); Postman collection and the Docker import command not yet run (no Docker / database here)
+- [x] **Day 12 — Testing and buffer.** Compare every feature with `http://bigbird.space:82`; edge cases (expired link, banned manager, bad URL params); bug fixes; check `docker compose up --build` on a clean machine.
+  - [x] `docker compose up --build` builds and starts all three services; the API waits for MongoDB and seeds the super admin
+  - [x] Dump imported with the README's Docker command: 500 orders
+  - [x] 69 end-to-end API checks against the real database through nginx, all passing: sign-in / refresh (single use) / sign-out, every filter and sort, bad query params → 400, Excel export, groups (duplicate in any case → 409), manager lifecycle (create → link → replaced / used / expired link → 400 → activate → sign in), ownership (admin can't take a manager's order), comment → In work, status New frees the order, ban (token, refresh and sign-in all rejected) / unban, statistics, 404 / malformed JSON
+  - [x] Fixed: a hand-edited orders URL (`?order=foo`, `?status=Done`, `?page=abc`, reversed dates, repeated params) made the API answer 400 and left the table empty; bad values are now dropped from the request and the URL, valid ones are kept (`web/src/orderQuery.ts`)
+  - [x] Reference site: only the login and activate pages are reachable without an account; its activate page shows the form even for a broken link, ours checks the link first
+  - [ ] Atlas cluster still not set up (needs your account); everything else now runs against a real database
 
 Notes:
 - Total ≈ 12 days (~2½ weeks at 5 days/week); the spec allows 60 days.

@@ -8,24 +8,9 @@ import { Paginator } from "../components/Paginator";
 import { FilterPanel } from "../components/FilterPanel";
 import { OrderDetails } from "../components/OrderDetails";
 import { EditOrderModal } from "../components/EditOrderModal";
+import { cleanOrderParams, DEFAULT_ORDER, SORTABLE_COLUMNS } from "../orderQuery";
 
-const COLUMNS: (keyof Order)[] = [
-    "id",
-    "name",
-    "surname",
-    "email",
-    "phone",
-    "age",
-    "course",
-    "course_format",
-    "course_type",
-    "status",
-    "sum",
-    "alreadyPaid",
-    "created_at",
-    "manager",
-    "group"
-];
+const COLUMNS: readonly (keyof Order)[] = SORTABLE_COLUMNS;
 
 const formatCell = (order: Order, column: keyof Order) => {
     const value = order[column];
@@ -40,9 +25,16 @@ const formatCell = (order: Order, column: keyof Order) => {
 // filter panel + table + paginator; page, order and every filter live in the URL.
 // A click on a row expands it (section 6); EDIT in the expanded row opens the edit form (section 7)
 export function OrdersPage() {
-    const [searchParams, setSearchParams] = useSearchParams();
-    const page = Math.max(1, Math.floor(Number(searchParams.get("page"))) || 1);
-    const order = searchParams.get("order") ?? "-id";
+    const [rawParams, setSearchParams] = useSearchParams();
+    // bad values from a hand-edited link are left out of the request and removed from the URL (effect below)
+    const cleanParams = useMemo(() => cleanOrderParams(rawParams), [rawParams]);
+    const searchParams = cleanParams ?? rawParams;
+    const page = Number(searchParams.get("page")) || 1;
+    const order = searchParams.get("order") ?? DEFAULT_ORDER;
+
+    useEffect(() => {
+        if (cleanParams) setSearchParams(cleanParams, { replace: true });
+    }, [cleanParams, setSearchParams]);
 
     const filters = useMemo(
         () => Object.fromEntries(FILTER_KEYS.map((key) => [key, searchParams.get(key) ?? ""])) as Filters,
